@@ -1,0 +1,11 @@
+# AQ-101 onboarding notes
+- OS and tool versions:
+- Setup command(s):
+- Dashboard screenshot:
+- Health response:
+- Summary response:
+- Events response:
+- Backend test command and result:
+- Frontend build command and result:
+- Request trace (in your words):
+- Blockers / decisions:
