@@ -13,15 +13,18 @@ public class AnalyticsService {
     public AnalyticsService(EventRepository repository){this.repository=repository;}
 
     public AnalyticsSummary summary(DateWindow window){
-        long events=0, audience=0, seconds=0;
+        long events=0, seconds=0;
+        HashSet<String> ids = new HashSet<>();
         for(Platform platform:Platform.values()){
             List<ViewEvent> rows=repository.findByViewedAtGreaterThanEqualAndViewedAtLessThanAndPlatform(
                     window.start(),window.endExclusive(),platform);
             events+=rows.size();
-            audience+=rows.stream().map(ViewEvent::getViewerId).distinct().count();
             seconds+=rows.stream().mapToLong(ViewEvent::getWatchSeconds).sum();
+            for(ViewEvent viewEvent : rows){
+                ids.add(viewEvent.getViewerId());
+            }
         }
-        return new AnalyticsSummary(window.from(),window.to(),events,audience,seconds);
+        return new AnalyticsSummary(window.from(),window.to(),events,ids.size(),seconds);
     }
 
     public List<DailyMetric> daily(DateWindow window){

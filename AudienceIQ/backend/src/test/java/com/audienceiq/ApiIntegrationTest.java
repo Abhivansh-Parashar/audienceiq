@@ -37,4 +37,20 @@ class ApiIntegrationTest {
           {"sourceEventId":"sample-1","viewerId":"test-viewer","contentTitle":"News","platform":"MOBILE","region":"North","viewedAt":"2026-12-01T12:30:00Z","watchSeconds":45}
           """)).andExpect(status().isCreated()).andExpect(jsonPath("$.sourceEventId").value("sample-1"));
     }
+
+    @Test
+    void summaryDeduplicatesViewersAcrossPlatforms() throws Exception {
+        repository.save(new ViewEvent("a", "viewer-1", "News", Platform.TELEVISION, "North", Instant.parse("2026-12-01T12:00:00Z"), 100));
+        repository.save(new ViewEvent("b", "viewer-1", "News", Platform.MOBILE, "North", Instant.parse("2026-12-01T13:00:00Z"), 200));
+        repository.save(new ViewEvent("c", "viewer-2", "News", Platform.MOBILE, "North", Instant.parse("2026-12-01T14:00:00Z"), 300));
+
+        mvc.perform(get("/api/v1/analytics/summary")
+                        .param("from", "2026-12-01")
+                        .param("to", "2026-12-01")
+                )
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalEvents").value(3))
+                .andExpect(jsonPath("$.uniqueViewers").value(2))
+                .andExpect(jsonPath("$.watchSeconds").value(600));
+    }
 }
