@@ -36,4 +36,22 @@ public class AnalyticsService {
         }
         return result;
     }
+
+    public List<PlatformMetric> platforms(DateWindow window){
+        List<PlatformMetric> result=new ArrayList<>();
+
+        for(Platform platform : Platform.values()){
+            long events = 0, audience = 0, seconds = 0;
+            List<ViewEvent> rows=repository.findByViewedAtGreaterThanEqualAndViewedAtLessThanAndPlatform(
+                    window.start(),window.endExclusive(),platform);
+            events = rows.size();
+            audience = rows.stream()
+                    .map(ViewEvent::getViewerId)
+                    .distinct()
+                    .count();
+            seconds = rows.stream().mapToLong(ViewEvent::getWatchSeconds).sum();
+            result.add(new PlatformMetric(platform, events, audience, seconds));
+        }
+        return result;
+    }
 }

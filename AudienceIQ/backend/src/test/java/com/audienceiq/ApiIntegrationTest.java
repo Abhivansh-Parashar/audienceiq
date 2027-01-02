@@ -53,4 +53,88 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.uniqueViewers").value(2))
                 .andExpect(jsonPath("$.watchSeconds").value(600));
     }
+
+    @Test
+    void platformsReturnsCorrectMetrics() throws Exception {
+        repository.save(new ViewEvent("a", "viewer-1", "News",
+                Platform.TELEVISION, "North",
+                Instant.parse("2026-12-01T12:00:00Z"), 100));
+
+        repository.save(new ViewEvent("b", "viewer-1", "News",
+                Platform.TELEVISION, "North",
+                Instant.parse("2026-12-01T13:00:00Z"), 200));
+
+        repository.save(new ViewEvent("c", "viewer-2", "News",
+                Platform.TELEVISION, "North",
+                Instant.parse("2026-12-01T14:00:00Z"), 300));
+
+        repository.save(new ViewEvent("d", "viewer-1", "News",
+                Platform.STREAMING, "North",
+                Instant.parse("2026-12-01T15:00:00Z"), 400));
+
+        repository.save(new ViewEvent("e", "viewer-3", "News",
+                Platform.MOBILE, "North",
+                Instant.parse("2026-12-01T16:00:00Z"), 500));
+
+        mvc.perform(get("/api/v1/analytics/platforms")
+                        .param("from", "2026-12-01")
+                        .param("to", "2026-12-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+
+                .andExpect(jsonPath("$[0].platform").value("TELEVISION"))
+                .andExpect(jsonPath("$[0].totalEvents").value(3))
+                .andExpect(jsonPath("$[0].uniqueViewers").value(2))
+                .andExpect(jsonPath("$[0].watchSeconds").value(600))
+
+                .andExpect(jsonPath("$[1].platform").value("STREAMING"))
+                .andExpect(jsonPath("$[1].totalEvents").value(1))
+                .andExpect(jsonPath("$[1].uniqueViewers").value(1))
+                .andExpect(jsonPath("$[1].watchSeconds").value(400))
+
+                .andExpect(jsonPath("$[2].platform").value("MOBILE"))
+                .andExpect(jsonPath("$[2].totalEvents").value(1))
+                .andExpect(jsonPath("$[2].uniqueViewers").value(1))
+                .andExpect(jsonPath("$[2].watchSeconds").value(500));
+    }
+
+    @Test
+    void platformsIncludesEmptyPlatforms() throws Exception {
+        mvc.perform(get("/api/v1/analytics/platforms")
+                        .param("from", "2026-12-01")
+                        .param("to", "2026-12-14"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+
+                .andExpect(jsonPath("$[0].platform").value("TELEVISION"))
+                .andExpect(jsonPath("$[1].platform").value("STREAMING"))
+                .andExpect(jsonPath("$[2].platform").value("MOBILE"))
+
+                .andExpect(jsonPath("$[0].totalEvents").value(0))
+                .andExpect(jsonPath("$[0].uniqueViewers").value(0))
+                .andExpect(jsonPath("$[0].watchSeconds").value(0))
+
+                .andExpect(jsonPath("$[1].totalEvents").value(0))
+                .andExpect(jsonPath("$[1].uniqueViewers").value(0))
+                .andExpect(jsonPath("$[1].watchSeconds").value(0))
+
+                .andExpect(jsonPath("$[2].totalEvents").value(0))
+                .andExpect(jsonPath("$[2].uniqueViewers").value(0))
+                .andExpect(jsonPath("$[2].watchSeconds").value(0));
+    }
+
+    @Test
+    void platformsRejectsInvalidDateRange() throws Exception {
+        mvc.perform(get("/api/v1/analytics/platforms")
+                        .param("from", "2026-12-14")
+                        .param("to", "2026-12-01"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void platformsRejectsMissingDateParameter() throws Exception {
+        mvc.perform(get("/api/v1/analytics/platforms")
+                        .param("from", "2026-12-01"))
+                .andExpect(status().isBadRequest());
+    }
 }
