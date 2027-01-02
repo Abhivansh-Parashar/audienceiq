@@ -21,4 +21,11 @@ public class AnalyticsController {
         @RequestParam @DateTimeFormat(iso=DateTimeFormat.ISO.DATE) LocalDate to){
         return service.daily(new DateWindow(from,to));
     }
+
+    @GetMapping("/platforms")
+    public List<PlatformMetric> platforms(
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to){
+        return service.platforms(new DateWindow(from, to));
+    }
 }
